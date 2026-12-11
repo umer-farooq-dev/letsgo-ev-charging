@@ -94,8 +94,6 @@ apps/ocpp-server/src/assets/websocket-servers.json
 apps/ocpp-server/src/assets/roles-seed.json
 
 # Documentation
-AGENTS.md
-CLAUDE.md
 packages/ocpp/test/resources/README.md
 apps/ocpp-server/everest/README.md
 packages/ocpp/src/handlers/HANDLERS.md
