@@ -44,7 +44,9 @@ import {
 import { InstallRootCertificateEndpoint } from './commands/install-root-certificate-endpoint.js';
 import { ProvisionStationVariablesEndpoint } from './commands/provision-station-variables-endpoint.js';
 import { RegenerateCertificateEndpoint } from './commands/regenerate-certificate-endpoint.js';
+import { RegisterChargingStationEndpoint } from './commands/register-charging-station-endpoint.js';
 import { SetStationPasswordEndpoint } from './commands/set-station-password-endpoint.js';
+import { UpsertAuthorizationEndpoint } from './commands/upsert-authorization-endpoint.js';
 import { UploadExistingCertificateEndpoint } from './commands/upload-existing-certificate-endpoint.js';
 import { InitiateWebPaymentEndpoint } from './web-payment/initiate-web-payment-endpoint.js';
 import { CONFIGURATION_MESSAGE_ENDPOINTS as CONFIGURATION_OCPP16_ENDPOINTS } from './ocpp/1.6/configuration.js';
@@ -82,7 +84,9 @@ export const COMMAND_ENDPOINTS = [
   ProvisionStationVariablesEndpoint,
   PutBootConfigEndpoint,
   RegenerateCertificateEndpoint,
+  RegisterChargingStationEndpoint,
   SetStationPasswordEndpoint,
+  UpsertAuthorizationEndpoint,
   UpsertTariffEndpoint,
   UploadExistingCertificateEndpoint,
 ] satisfies ReadonlyArray<EndpointClass>;

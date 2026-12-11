@@ -25,6 +25,8 @@
       "commands.localListVersion.get",
       "commands.provisionStationVariables.put",
       "commands.regenerateCertificate.post",
+      "commands.authorization.put",
+      "commands.registerChargingStation.post",
       "commands.setStationPassword.post",
       "commands.stationNetworkProfile.delete",
       "commands.stationNetworkProfile.get",

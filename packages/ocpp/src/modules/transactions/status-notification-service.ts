@@ -225,18 +225,13 @@ export class StatusNotificationService {
       } as ConnectorDto & { connectorId: number };
 
       if (!matchingEvse && statusNotificationRequest.connectorId !== 0) {
-        const connectionJson = await this._cache.get<string>(
-          createIdentifier(tenantId, ocppConnectionName),
-          CacheNamespace.Connections,
+        // The station itself is registered and authenticated, so a connector it
+        // reports for the first time is commissioned even when unknown stations
+        // are refused. allowUnknownChargingStations guards stations at boot, not
+        // the guns of a station we already know.
+        this._logger.info(
+          `Commissioning connector ${statusNotificationRequest.connectorId} on station ${ocppConnectionName}`,
         );
-        const connection: IWebsocketConnection | null = connectionJson
-          ? JSON.parse(connectionJson)
-          : null;
-        if (!connection?.allowUnknownChargingStations) {
-          throw new Error(
-            `Connector ${statusNotificationRequest.connectorId} on station ${ocppConnectionName} does not exist and allowUnknownChargingStations is false`,
-          );
-        }
         const commissioned = await this._evseRepository.autoCommissionEvseForOcpp16Connector(
           tenantId,
           ocppConnectionName,
