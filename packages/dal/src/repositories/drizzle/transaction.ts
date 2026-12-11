@@ -12,7 +12,7 @@ import type {
 } from '@citrineos/types';
 import { ChargingStationSequenceTypeEnum, OCPP2_0_1 } from '@citrineos/types';
 import { MeterValueUtils } from '@citrineos/base';
-import { and, desc, eq, inArray, isNotNull, ne } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNotNull, ne, or } from 'drizzle-orm';
 import {
   tenantTransactionTable,
   type TransactionEntity,
@@ -398,6 +398,60 @@ export class DrizzleTransactionRepository
   }
 
   // ─── ITransactionRepository reads ───────────────────────────────────
+
+  async readTransactionsForSync(
+    tenantId: number,
+    since: Date,
+    limit: number,
+  ): Promise<TransactionDto[]> {
+    const transactions = this.getTable(tenantId);
+    const stations = this.getChargingStationTable(tenantId);
+    const authorizations = this.getAuthorizationTable(tenantId);
+    const connectors = this.getConnectorTable(tenantId);
+
+    const rows = await this.db
+      .select({
+        transaction: transactions,
+        ocppConnectionName: stations.ocppConnectionName,
+        idToken: authorizations.idToken,
+        connectorNumber: connectors.connectorId,
+      })
+      .from(transactions)
+      .innerJoin(
+        stations,
+        and(eq(transactions.stationId, stations.id), this.tenantFilter(stations, tenantId)),
+      )
+      .leftJoin(
+        authorizations,
+        and(
+          eq(transactions.authorizationId, authorizations.id),
+          this.tenantFilter(authorizations, tenantId),
+        ),
+      )
+      .leftJoin(
+        connectors,
+        and(eq(transactions.connectorId, connectors.id), this.tenantFilter(connectors, tenantId)),
+      )
+      .where(
+        and(
+          this.tenantFilter(transactions, tenantId),
+          or(
+            eq(transactions.isActive, true),
+            gte(transactions.startTime, since),
+            gte(transactions.endTime, since),
+          ),
+        ),
+      )
+      .orderBy(asc(transactions.startTime))
+      .limit(limit);
+
+    return rows.map(({ transaction, ocppConnectionName, idToken, connectorNumber }) => ({
+      ...toTransactionDto(transaction as TransactionEntity),
+      station: { ocppConnectionName } as TransactionDto['station'],
+      authorization: (idToken === null ? undefined : { idToken }) as TransactionDto['authorization'],
+      connector: (connectorNumber === null ? null : { connectorId: connectorNumber }) as TransactionDto['connector'],
+    }));
+  }
 
   async readTransactionByStationIdAndTransactionId(
     tenantId: number,
