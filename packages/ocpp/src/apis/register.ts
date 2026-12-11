@@ -44,6 +44,8 @@ import {
 import { InstallRootCertificateEndpoint } from './commands/install-root-certificate-endpoint.js';
 import { ProvisionStationVariablesEndpoint } from './commands/provision-station-variables-endpoint.js';
 import { RegenerateCertificateEndpoint } from './commands/regenerate-certificate-endpoint.js';
+import { GetSessionsEndpoint } from './commands/get-sessions-endpoint.js';
+import { GetStationStatusEndpoint } from './commands/get-station-status-endpoint.js';
 import { RegisterChargingStationEndpoint } from './commands/register-charging-station-endpoint.js';
 import { SetStationPasswordEndpoint } from './commands/set-station-password-endpoint.js';
 import { UpsertAuthorizationEndpoint } from './commands/upsert-authorization-endpoint.js';
@@ -85,6 +87,8 @@ export const COMMAND_ENDPOINTS = [
   PutBootConfigEndpoint,
   RegenerateCertificateEndpoint,
   RegisterChargingStationEndpoint,
+  GetSessionsEndpoint,
+  GetStationStatusEndpoint,
   SetStationPasswordEndpoint,
   UpsertAuthorizationEndpoint,
   UpsertTariffEndpoint,

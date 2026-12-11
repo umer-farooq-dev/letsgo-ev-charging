@@ -416,6 +416,29 @@ export class SequelizeTransactionEventRepository
       });
   }
 
+  async readTransactionsForSync(
+    tenantId: number,
+    since: Date,
+    limit: number,
+  ): Promise<TransactionDto[]> {
+    return await this.transaction.readAllByQuery(tenantId, {
+      where: {
+        [Op.or]: [
+          { isActive: true },
+          { startTime: { [Op.gte]: since } },
+          { endTime: { [Op.gte]: since } },
+        ],
+      },
+      include: [
+        { model: ChargingStation, attributes: ['id', 'ocppConnectionName'] },
+        { model: Authorization, attributes: ['id', 'idToken'] },
+        { model: Connector, attributes: ['id', 'connectorId'] },
+      ],
+      order: [['startTime', 'ASC']],
+      limit,
+    });
+  }
+
   async readTransactionByStationIdAndTransactionId(
     tenantId: number,
     ocppConnectionName: string,

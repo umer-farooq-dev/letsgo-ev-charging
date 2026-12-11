@@ -424,6 +424,12 @@ export interface ISubscriptionRepository {
 }
 
 export interface ITransactionRepository {
+  /**
+   * Every running transaction, and every one that started or ended at or after
+   * `since`, oldest first, with its station, authorization and connector
+   * included. What an outside system polls to keep its own copy current.
+   */
+  readTransactionsForSync(tenantId: number, since: Date, limit: number): Promise<TransactionDto[]>;
   readTransactionByStationIdAndTransactionId(
     tenantId: number,
     ocppConnectionName: string,

@@ -27,6 +27,8 @@
       "commands.regenerateCertificate.post",
       "commands.authorization.put",
       "commands.registerChargingStation.post",
+      "commands.sessions.get",
+      "commands.stationStatus.get",
       "commands.setStationPassword.post",
       "commands.stationNetworkProfile.delete",
       "commands.stationNetworkProfile.get",
