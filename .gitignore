@@ -1,0 +1,82 @@
+.DS_Store
+
+### Node ###
+# Logs
+logs
+*.log
+npm-debug.log*
+.pnpm-debug.log*
+
+# Dependency directories
+node_modules/
+
+# TypeScript cache
+*.tsbuildinfo
+
+# Optional npm cache directory
+.npm
+
+# Optional eslint cache
+.eslintcache
+
+# Output of 'pnpm pack'
+*.tgz
+
+# Next.js build output
+.next
+out
+.vercel
+next-env.d.ts
+
+# Playwright
+playwright/
+playwright-report/
+test-results/
+reports/
+tests/e2e/.cache/
+
+# Nuxt.js build / generate output
+.nuxt
+dist
+
+# Stores VSCode configurations
+.vscode
+
+# Stores VSCode versions used for testing VSCode extensions
+.vscode-test
+
+# Server data
+/apps/ocpp-server/data
+/apps/ocpi-server/data
+
+# IntelliJ
+out/
+
+### Intellij+all Patch ###
+# Ignore everything but code style settings and run configurations
+# that are supposed to be shared within teams.
+
+.idea/*
+
+# Generated certificate backup files
+**/certificates/*.pem.backup
+
+coverage/
+
+### LetsGo: never commit secrets or data ###
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.jks
+*.sql
+*.sql.gz
+*.dump
+deploy/data/
+apps/ocpp-server/data/
+# Sample certificates the unit tests read. Not used by any server.
+!packages/ocpp/test/resources/*.pem

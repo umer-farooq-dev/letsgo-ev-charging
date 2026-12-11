@@ -1,0 +1,79 @@
+# LetsGo EV charging: the stack that runs on our servers.
+#
+# Only the OCPP server, its database and its message broker. No operator UI,
+# no Hasura, no OCPI: the LetsGo admin is the interface.
+#
+# Nothing here is reachable from outside the server except through the web
+# server in front of it:
+#   - the API is published on 127.0.0.1 only. In auth mode "localDev" anyone who
+#     reaches it can mint an admin token, so it must never face the internet.
+#   - the charger WebSocket is published on 127.0.0.1 only; the web server
+#     terminates TLS and forwards wss:// to it.
+#   - the database and the broker have no published ports at all.
+#
+# Every value comes from deploy/.env (copy .env.example). A missing value stops
+# the start instead of falling back to a known default.
+#
+#   docker compose --env-file deploy/.env -f deploy/docker-compose.yml up -d --build
+
+name: letsgo-ev
+
+services:
+  citrine:
+    build:
+      context: ..
+      dockerfile: ./apps/ocpp-server/deploy.Dockerfile
+    restart: unless-stopped
+    volumes:
+      - ./websocket-servers.json:/usr/local/apps/citrineos/apps/ocpp-server/dist/assets/websocket-servers.json:ro
+    environment:
+      APP_NAME: 'all'
+      DB_STRATEGY: 'migrate'
+      CITRINEOS_HOST: '0.0.0.0'
+      CITRINEOS_AUTH_MODE: ${CITRINE_AUTH_MODE:?set in deploy/.env}
+      CITRINEOS_DATABASE_HOST: 'ocpp-db'
+      CITRINEOS_DATABASE_DATABASE: ${POSTGRES_DB:?set in deploy/.env}
+      CITRINEOS_DATABASE_USERNAME: ${POSTGRES_USER:?set in deploy/.env}
+      CITRINEOS_DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?set in deploy/.env}
+      CITRINEOS_MESSAGEBROKER_AMQP_URL: amqp://${RABBITMQ_USER:?set in deploy/.env}:${RABBITMQ_PASSWORD:?set in deploy/.env}@amqp-broker:5672
+      CITRINEOS_TIMEOUTS_MAXCALLLENGTHSECONDS: ${CITRINE_MAX_CALL_SECONDS:?set in deploy/.env}
+      CITRINEOS_FILEACCESS_LOCAL_DEFAULTFILEPATH: '/usr/local/apps/citrineos/apps/ocpp-server/dist/assets'
+      CITRINEOS_SWAGGER_LOGOPATH: '/usr/local/apps/citrineos/apps/ocpp-server/dist/assets/logo.png'
+    depends_on:
+      ocpp-db:
+        condition: service_healthy
+      amqp-broker:
+        condition: service_healthy
+    ports:
+      - 127.0.0.1:${CITRINE_API_PORT:?set in deploy/.env}:8080
+      - 127.0.0.1:${CITRINE_WS_PORT:?set in deploy/.env}:8082
+
+  amqp-broker:
+    image: rabbitmq:3-management
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?set in deploy/.env}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?set in deploy/.env}
+    volumes:
+      - ./data/rabbitmq:/var/lib/rabbitmq
+    healthcheck:
+      test: rabbitmq-diagnostics -q check_port_connectivity
+      interval: 10s
+      timeout: 10s
+      retries: 3
+
+  ocpp-db:
+    image: postgis/postgis:16-3.5
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?set in deploy/.env}
+      POSTGRES_USER: ${POSTGRES_USER:?set in deploy/.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in deploy/.env}
+    volumes:
+      - ./data/postgresql:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -p 5432 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
