@@ -30,3 +30,9 @@
 .git
 **/playwright-report
 **/test-results
+
+# Server secrets and data never go into an image
+deploy/data
+deploy/.env
+**/.env
+**/.env.*

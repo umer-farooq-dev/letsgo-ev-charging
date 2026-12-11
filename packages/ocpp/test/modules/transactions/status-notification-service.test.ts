@@ -600,12 +600,13 @@ describe('StatusNotificationService', () => {
       expect(connector.evseTypeConnectorId).toBeUndefined();
     });
 
-    it('should throw and not upsert connector when allowUnknownChargingStations is false and no connector exists', async () => {
+    it('commissions a new connector of a registered station even when unknown stations are refused', async () => {
       locationRepository.readChargingStationByOcppConnectionName.mockResolvedValue(
         aChargingStation((cs) => {
           cs.evses = [];
         }),
       );
+      locationRepository.autoCommissionEvseForOcpp16Connector.mockResolvedValue({ evseId: 42 });
       const strictConnection: IWebsocketConnection = {
         id: 'test-server',
         timeConnected: new Date().toISOString(),
@@ -614,17 +615,20 @@ describe('StatusNotificationService', () => {
       };
       cache.get = vi.fn().mockResolvedValue(JSON.stringify(strictConnection));
 
-      await expect(
-        statusNotificationService.processOcpp16StatusNotification(
-          DEFAULT_TENANT_ID,
-          MOCK_STATION_ID,
-          aOcpp16StatusNotificationRequest((req) => {
-            req.connectorId = 9;
-          }),
-        ),
-      ).rejects.toThrow(/does not exist and allowUnknownChargingStations is false/);
+      await statusNotificationService.processOcpp16StatusNotification(
+        DEFAULT_TENANT_ID,
+        MOCK_STATION_ID,
+        aOcpp16StatusNotificationRequest((req) => {
+          req.connectorId = 2;
+        }),
+      );
 
-      expect(locationRepository.addOcpp16ConnectorStatusNotification).not.toHaveBeenCalled();
+      expect(locationRepository.addOcpp16ConnectorStatusNotification).toHaveBeenCalledWith(
+        DEFAULT_TENANT_ID,
+        MOCK_STATION_ID,
+        expect.objectContaining({ evseId: 42, connectorId: 2 }),
+        expect.anything(),
+      );
     });
   });
 
