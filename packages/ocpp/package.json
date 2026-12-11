@@ -49,7 +49,7 @@
     "jwks-rsa": "catalog:",
     "moment": "^2.29.4",
     "node-cron": "^3.0.3",
-    "node-forge": "^1.3.0",
+    "node-forge": "^1.4.4",
     "nodemailer": "^10.0.0",
     "openapi-types": "catalog:",
     "pg": "catalog:",
