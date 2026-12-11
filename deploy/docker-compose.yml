@@ -60,7 +60,9 @@ services:
       test: rabbitmq-diagnostics -q check_port_connectivity
       interval: 10s
       timeout: 10s
-      retries: 3
+      retries: 5
+      # First boot creates the node's database and can take a minute.
+      start_period: 60s
 
   ocpp-db:
     image: postgis/postgis:16-3.5

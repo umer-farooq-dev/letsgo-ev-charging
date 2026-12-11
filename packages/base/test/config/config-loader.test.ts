@@ -118,6 +118,23 @@ describe('ConfigLoader', () => {
       expect(config.host).toBe('1.2.3.4');
     });
 
+    it('never writes a value to the log, since these variables carry passwords', async () => {
+      const secret = 'S3cret-db-pass';
+      process.env.CITRINEOS_DATABASE_PASSWORD = secret;
+      process.env.CITRINEOS_MESSAGEBROKER_AMQP_URL = `amqp://user:${secret}@broker:5672`;
+      const logged: unknown[] = [];
+      for (const level of ['debug', 'log', 'info', 'warn', 'error'] as const) {
+        vi.spyOn(console, level).mockImplementation((...args: unknown[]) => {
+          logged.push(...args);
+        });
+      }
+
+      const config = await ConfigLoader.loadConfig();
+
+      expect(config.database.password).toBe(secret);
+      expect(logged.map(String).some((line) => line.includes(secret))).toBe(false);
+    });
+
     it('matches leaf keys case-insensitively against their camelCase schema key', async () => {
       process.env.CITRINEOS_LOGLEVEL = '5';
 
