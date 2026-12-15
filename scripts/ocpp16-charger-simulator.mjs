@@ -9,7 +9,8 @@
 // Every setting comes from the environment:
 //   OCPP_URL        ws://127.0.0.1:18082 (the charger identity is appended)
 //   CHARGER_ID      identity registered with /commands/registerChargingStation
-//   CHARGER_PASSWORD  password returned by that registration
+//   CHARGER_PASSWORD  password returned by that registration; leave it out to
+//                     connect like a charger that only takes a server address
 //   CONNECTORS      number of guns (default 2)
 //   POWER_KW        simulated charging power (default 44)
 //   METER_SECONDS   seconds between meter values (default 5)
@@ -27,7 +28,7 @@ const env = (name, fallback) => {
 
 const url = `${env('OCPP_URL').replace(/\/$/, '')}/${env('CHARGER_ID')}`;
 const chargerId = env('CHARGER_ID');
-const password = env('CHARGER_PASSWORD');
+const password = process.env.CHARGER_PASSWORD;
 const connectors = Number(env('CONNECTORS', '2'));
 const powerKw = Number(env('POWER_KW', '44'));
 const meterSeconds = Number(env('METER_SECONDS', '5'));
@@ -36,7 +37,9 @@ const log = (...args) => console.log(new Date().toISOString(), `[${chargerId}]`,
 
 const ws = new WebSocket(url, {
   protocols: ['ocpp1.6'],
-  headers: { Authorization: `Basic ${Buffer.from(`${chargerId}:${password}`).toString('base64')}` },
+  headers: password
+    ? { Authorization: `Basic ${Buffer.from(`${chargerId}:${password}`).toString('base64')}` }
+    : {},
 });
 
 let nextId = 1;

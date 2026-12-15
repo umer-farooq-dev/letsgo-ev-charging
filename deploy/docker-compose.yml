@@ -47,6 +47,7 @@ services:
     ports:
       - 127.0.0.1:${EV_API_PORT:?set in deploy/.env}:8080
       - 127.0.0.1:${EV_WS_PORT:?set in deploy/.env}:8082
+      - 127.0.0.1:${EV_WS_OPEN_PORT:?set in deploy/.env}:8083
 
   amqp-broker:
     image: rabbitmq:3-management
