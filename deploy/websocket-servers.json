@@ -6,7 +6,24 @@
     "pingInterval": 60,
     "host": "0.0.0.0",
     "port": 8082,
-    "protocols": ["ocpp1.6", "ocpp2.0.1"],
+    "protocols": [
+      "ocpp1.6",
+      "ocpp2.0.1"
+    ],
+    "tenantId": 1,
+    "dynamicTenantResolution": false
+  },
+  {
+    "id": "letsgo-open",
+    "securityProfile": 0,
+    "allowUnknownChargingStations": false,
+    "pingInterval": 60,
+    "host": "0.0.0.0",
+    "port": 8083,
+    "protocols": [
+      "ocpp1.6",
+      "ocpp2.0.1"
+    ],
     "tenantId": 1,
     "dynamicTenantResolution": false
   }
