@@ -17,7 +17,7 @@
     "id": "letsgo-open",
     "securityProfile": 0,
     "allowUnknownChargingStations": false,
-    "pingInterval": 60,
+    "pingInterval": 120,
     "host": "0.0.0.0",
     "port": 8083,
     "protocols": [
