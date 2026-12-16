@@ -893,6 +893,9 @@ export class WebsocketNetworkConnection implements INetworkConnection {
       ws.close(1011, event.message);
     };
     ws.onmessage = (event: MessageEvent) => {
+      // A message is as good a sign of life as a pong: some chargers (Suntree
+      // SCJ4) never answer WebSocket pings but send OCPP heartbeats.
+      this._markAlive(identifier, ws, pingInterval, connLogger);
       this._onMessage(identifier, event.data.toString(), ws.protocol as OCPPVersionType);
     };
 
@@ -909,15 +912,7 @@ export class WebsocketNetworkConnection implements INetworkConnection {
 
     ws.on('pong', () => {
       connLogger.debug('Pong received for', identifier);
-
-      // Disarm the pong-timeout — the client is alive.
-      const pongTimeout = this._pongTimeouts.get(identifier);
-      if (pongTimeout) {
-        clearTimeout(pongTimeout);
-        this._pongTimeouts.delete(identifier);
-      }
-
-      this._ping(identifier, ws, pingInterval, false, connLogger);
+      this._markAlive(identifier, ws, pingInterval, connLogger);
     });
 
     this._ping(identifier, ws, pingInterval, true, connLogger);
@@ -1163,6 +1158,21 @@ export class WebsocketNetworkConnection implements INetworkConnection {
    * @param {Logger<ILogObj>} connLogger - The per-connection sub-logger.
    * @return {void} This function does not return anything.
    */
+  /** Disarms the pong timeout and schedules the next ping: the client is alive. */
+  private _markAlive(
+    identifier: string,
+    ws: WebSocket,
+    pingInterval: number,
+    connLogger: Logger<ILogObj>,
+  ): void {
+    const pongTimeout = this._pongTimeouts.get(identifier);
+    if (pongTimeout) {
+      clearTimeout(pongTimeout);
+      this._pongTimeouts.delete(identifier);
+    }
+    this._ping(identifier, ws, pingInterval, false, connLogger);
+  }
+
   private _ping(
     identifier: string,
     ws: WebSocket,
