@@ -67,7 +67,7 @@ import { toTariffDto } from './tariff.js';
 import { toStopTransactionDto } from './stop-transaction.js';
 import { toStartTransactionDto } from './start-transaction.js';
 import { toAuthorizationDto } from './authorization.js';
-import { elapsedSecondsSinceStart, transactionInfoForRow } from '../utils.js';
+import { SUPERSEDED_REASON, elapsedSecondsSinceStart, transactionInfoForRow } from '../utils.js';
 import { DrizzleChargingStationSequenceRepository } from './charging-station-sequence.js';
 import type { IChargingStationSequenceRepository } from '../repositories.js';
 import {
@@ -439,6 +439,8 @@ export class DrizzleTransactionRepository
             eq(transactions.isActive, true),
             gte(transactions.startTime, since),
             gte(transactions.endTime, since),
+            // Closed by a later start on the same gun, which only touches updatedAt.
+            gte(transactions.updatedAt, since),
           ),
         ),
       )
@@ -675,9 +677,12 @@ export class DrizzleTransactionRepository
       return [];
     }
     const transactions = this.getTable(tenantId);
+    // A charger that never sent StopTransaction leaves the old charge open; a new
+    // start on the same gun ends it here, with an end time so it reads as finished.
+    const now = new Date();
     const rows = (await this.db
       .update(transactions)
-      .set({ isActive: false, updatedAt: new Date() })
+      .set({ isActive: false, endTime: now, stoppedReason: SUPERSEDED_REASON, updatedAt: now })
       .where(
         and(
           eq(transactions.stationId, stationId),

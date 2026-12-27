@@ -33,7 +33,7 @@ import { Transaction } from '../../models/transaction-event/transaction.js';
 import { TransactionEvent } from '../../models/transaction-event/transaction-event.js';
 import { SequelizeRepository, type SequelizeRepositoryDependencies } from './base.js';
 import { SequelizeChargingStationSequenceRepository } from './charging-station-sequence.js';
-import { elapsedSecondsSinceStart, transactionInfoForRow } from '../utils.js';
+import { SUPERSEDED_REASON, elapsedSecondsSinceStart, transactionInfoForRow } from '../utils.js';
 
 export class SequelizeTransactionEventRepository
   extends SequelizeRepository<TransactionEvent>
@@ -427,6 +427,8 @@ export class SequelizeTransactionEventRepository
           { isActive: true },
           { startTime: { [Op.gte]: since } },
           { endTime: { [Op.gte]: since } },
+          // Closed by a later start on the same gun, which only touches updatedAt.
+          { updatedAt: { [Op.gte]: since } },
         ],
       },
       include: [
@@ -819,7 +821,7 @@ export class SequelizeTransactionEventRepository
     const ids = activeTransactions.map((t) => t.id);
     return await this.transaction.updateAllByQuery(
       tenantId,
-      { isActive: false },
+      { isActive: false, endTime: new Date().toISOString(), stoppedReason: SUPERSEDED_REASON },
       { where: { id: { [Op.in]: ids } } },
     );
   }

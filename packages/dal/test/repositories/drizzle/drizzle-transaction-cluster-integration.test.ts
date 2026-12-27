@@ -1125,6 +1125,33 @@ describe('DrizzleTransactionRepository cluster writes', () => {
     expect(deactivated.map((row) => row.transactionId)).toEqual(['T-DROP']);
     expect(keep.isActive).toBe(true);
     expect(drop.isActive).toBe(false);
+    // Closed with an end time and a reason, so it reads as a finished charge.
+    expect(drop.endTime).not.toBeNull();
+    expect(drop.stoppedReason).toBe('Other');
+    expect(keep.endTime ?? null).toBeNull();
+  });
+
+  it('readTransactionsForSync returns a charge closed by a later start on the same gun', async () => {
+    const station = await aStation(TENANT);
+    const evse = await anEvse(TENANT, station.id, 11);
+    const before = new Date();
+    await aTransaction(TENANT, station.id, 'T-OLD', {
+      evseId: evse,
+      startTime: '2025-01-01T08:00:00.000Z',
+    });
+    await aTransaction(TENANT, station.id, 'T-NEW', { evseId: evse });
+    await transactionRepo().deactivateActiveTransactionsByStationIdAndEvseId(
+      TENANT,
+      STATION,
+      evse,
+      'T-NEW',
+    );
+
+    const rows = await transactionRepo().readTransactionsForSync(TENANT, before, 50);
+    const old = rows.find((row) => row.transactionId === 'T-OLD');
+    expect(old).toBeDefined();
+    expect(old!.isActive).toBe(false);
+    expect(old!.endTime).toBeTruthy();
   });
 
   it('deactivateActiveTransactionsByStationIdAndEvseId leaves other evses alone', async () => {
