@@ -4,6 +4,12 @@
 
 import type { MeterValueDto } from '@citrineos/types';
 
+/**
+ * Why a charge ended when the charger never sent StopTransaction and a new
+ * charge started on the same gun (OCPP 1.6 Reason "Other").
+ */
+export const SUPERSEDED_REASON = 'Other';
+
 /** Seconds between the transaction start and the newest meter value; 1.6 has no reported value. */
 export function elapsedSecondsSinceStart(
   startTime: string | undefined,

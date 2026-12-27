@@ -39,6 +39,11 @@ type Route = {
  *
  * A charge only starts for an idTag known here with status Accepted. Blocking a
  * card is the same call with status Blocked.
+ *
+ * One card may run several charges at once: station staff start every gun
+ * with the same few cards. Refusing that (ConcurrentTx) makes the charger
+ * resend the start every few seconds, and the stop messages queued behind it
+ * never arrive. Who pays, and how much may be spent, is decided by LetsGo.
  */
 export class UpsertAuthorizationEndpoint extends AbstractEndpoint<Route> {
   static readonly route: ICommandEndpointMetadata = {
@@ -81,7 +86,7 @@ export class UpsertAuthorizationEndpoint extends AbstractEndpoint<Route> {
     const saved = existing[0]
       ? await this._authorizationRepository.updateByKey(
           tenantId,
-          { idTokenType, status },
+          { idTokenType, status, concurrentTransaction: true },
           String(existing[0].id),
         )
       : await this._authorizationRepository.createAuthorization(tenantId, {
@@ -89,7 +94,7 @@ export class UpsertAuthorizationEndpoint extends AbstractEndpoint<Route> {
           idToken,
           idTokenType,
           status,
-          concurrentTransaction: false,
+          concurrentTransaction: true,
         } as AuthorizationCreate);
 
     this._logger.info(`Authorization ${idToken} is now ${status}`);

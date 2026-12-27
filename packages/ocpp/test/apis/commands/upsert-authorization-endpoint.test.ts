@@ -36,7 +36,11 @@ describe('UpsertAuthorizationEndpoint', () => {
     });
 
   it('creates a card that may charge', async () => {
-    const response = await put({ idToken: 'A1B2C3D4', idTokenType: 'ISO14443', status: 'Accepted' });
+    const response = await put({
+      idToken: 'A1B2C3D4',
+      idTokenType: 'ISO14443',
+      status: 'Accepted',
+    });
 
     expect(response.json().success).toBe(true);
     expect(createAuthorization).toHaveBeenCalledWith(DEFAULT_TENANT_ID, {
@@ -44,7 +48,7 @@ describe('UpsertAuthorizationEndpoint', () => {
       idToken: 'A1B2C3D4',
       idTokenType: 'ISO14443',
       status: 'Accepted',
-      concurrentTransaction: false,
+      concurrentTransaction: true,
     });
     expect(updateByKey).not.toHaveBeenCalled();
   });
@@ -57,7 +61,7 @@ describe('UpsertAuthorizationEndpoint', () => {
     expect(response.json().success).toBe(true);
     expect(updateByKey).toHaveBeenCalledWith(
       DEFAULT_TENANT_ID,
-      { idTokenType: 'ISO14443', status: 'Blocked' },
+      { idTokenType: 'ISO14443', status: 'Blocked', concurrentTransaction: true },
       '7',
     );
     expect(createAuthorization).not.toHaveBeenCalled();
