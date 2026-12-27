@@ -43,7 +43,9 @@ describe('ConnectedStationFilter', () => {
     expect(cache.get).toHaveBeenCalledWith(identifier, CacheNamespace.Connections);
   });
 
-  it('should reject when station is already connected', async () => {
+  // A charger that reconnects before the old socket is seen dead must get in;
+  // the new connection replaces the old one when it is set up.
+  it('lets an already connected station connect again', async () => {
     const ocppConnectionName = faker.string.uuid().toString();
     const identifier = createIdentifier(DEFAULT_TENANT_ID, ocppConnectionName);
     givenStationIsConnected();
@@ -55,7 +57,7 @@ describe('ConnectedStationFilter', () => {
         aRequest(),
         anAuthenticationOptions(),
       ),
-    ).rejects.toThrow(`New connection attempted for already connected identifier ${identifier}`);
+    ).resolves.toBeUndefined();
 
     expect(cache.get).toHaveBeenCalledWith(identifier, CacheNamespace.Connections);
   });
