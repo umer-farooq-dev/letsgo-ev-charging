@@ -12,10 +12,16 @@ import { IncomingMessage } from 'http';
 import type { ILogObj } from 'tslog';
 import { Logger } from 'tslog';
 import { AuthenticatorFilter } from './authenticator-filter.js';
-import { UpgradeAuthenticationError } from './errors/authentication-error.js';
 
 /**
- * Filter used to prevent multiple simultaneous connections for the same charging station.
+ * Notes a second connection for a charging station that is already connected.
+ *
+ * It no longer refuses it. A charger that loses its link (mobile data, WiFi
+ * hotspot) often reconnects before this server notices the old socket is dead,
+ * then retries every few seconds and stays offline until the old one times out.
+ * The new connection, once it has passed every other check, replaces the old
+ * one in WebsocketNetworkConnection._onConnection; a slot held by another
+ * instance is still refused there.
  */
 export class ConnectedStationFilter extends AuthenticatorFilter {
   private _cache: ICache;
@@ -39,8 +45,8 @@ export class ConnectedStationFilter extends AuthenticatorFilter {
       await this._cache.get(identifier, CacheNamespace.Connections),
     );
     if (isAlreadyConnected) {
-      throw new UpgradeAuthenticationError(
-        `New connection attempted for already connected identifier ${identifier}`,
+      this._logger.warn(
+        `New connection for already connected identifier ${identifier}; it will replace the old one`,
       );
     }
   }
