@@ -292,6 +292,9 @@ export const configSchema = z.object({
       localDev: z
         .object({
           roles: z.array(z.string()).default(['admin']),
+          // When set, POST /token only answers requests carrying this value in the
+          // X-Token-Secret header, so reaching the API is not enough to get a token.
+          tokenSecret: z.string().min(32).optional(),
           tokenTtlSeconds: z
             .number()
             .int()

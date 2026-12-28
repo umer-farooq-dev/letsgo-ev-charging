@@ -31,6 +31,8 @@ services:
       DB_STRATEGY: 'migrate'
       CITRINEOS_HOST: '0.0.0.0'
       CITRINEOS_AUTH_MODE: ${EV_AUTH_MODE:?set in deploy/.env}
+      # Only a caller holding this secret (the LetsGo admin) can get an API token.
+      CITRINEOS_AUTH_LOCALDEV_TOKENSECRET: ${EV_TOKEN_SECRET:?set in deploy/.env}
       CITRINEOS_DATABASE_HOST: 'ocpp-db'
       CITRINEOS_DATABASE_DATABASE: ${POSTGRES_DB:?set in deploy/.env}
       CITRINEOS_DATABASE_USERNAME: ${POSTGRES_USER:?set in deploy/.env}

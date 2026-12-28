@@ -153,6 +153,14 @@ describe('ConfigLoader', () => {
       expect(config.timeouts.maxCallLengthSeconds).toBe(10);
     });
 
+    it('reads the API token secret from the environment', async () => {
+      process.env.CITRINEOS_AUTH_LOCALDEV_TOKENSECRET = 'ev_0123456789abcdef0123456789abcdef0123';
+
+      const config = await ConfigLoader.loadConfig();
+
+      expect(config.auth.localDev.tokenSecret).toBe('ev_0123456789abcdef0123456789abcdef0123');
+    });
+
     it('assigns a whole subtree from a JSON object', async () => {
       process.env.CITRINEOS_DATABASE = '{"host":"json.example.com","port":6000}';
 

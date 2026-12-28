@@ -6,7 +6,9 @@ import {
   type ICommandEndpointMetadata,
   AbstractEndpoint,
   DEFAULT_TENANT_ID,
+  UnauthorizedError,
 } from '@citrineos/base';
+import { createHash, timingSafeEqual } from 'crypto';
 import { HttpMethod, type SystemConfig } from '@citrineos/types';
 import jwt from 'jsonwebtoken';
 import type { FastifyRequest } from 'fastify';
@@ -28,7 +30,8 @@ export class DevTokenEndpoint extends AbstractEndpoint<Route> {
   static readonly route: ICommandEndpointMetadata = {
     method: HttpMethod.Post,
     path: '/token',
-    description: 'Development only. Mints a signed token for the requested roles.',
+    description:
+      'Mints a signed token for the requested roles. With auth.localDev.tokenSecret set, the X-Token-Secret header must carry it.',
     bodySchema: {
       type: 'object',
       properties: {
@@ -48,6 +51,10 @@ export class DevTokenEndpoint extends AbstractEndpoint<Route> {
   }
 
   async handle(request: FastifyRequest<Route>): Promise<{ accessToken: string }> {
+    const secret = this._config.auth.localDev.tokenSecret;
+    if (secret && !DevTokenEndpoint.matches(request.headers['x-token-secret'], secret)) {
+      throw new UnauthorizedError('Token secret missing or wrong');
+    }
     const { roles: requestedRoles, tenantId } = request.body ?? {};
     const roles = requestedRoles?.length ? requestedRoles : this._config.auth.localDev.roles;
     const jwtConfig = this._config.auth.jwt;
@@ -69,5 +76,15 @@ export class DevTokenEndpoint extends AbstractEndpoint<Route> {
     );
 
     return { accessToken };
+  }
+
+  /** Constant-time comparison (hashes first, so different lengths do not leak). */
+  static matches(given: string | string[] | undefined, secret: string): boolean {
+    if (typeof given !== 'string' || given === '') {
+      return false;
+    }
+    const a = createHash('sha256').update(given).digest();
+    const b = createHash('sha256').update(secret).digest();
+    return timingSafeEqual(a, b);
   }
 }

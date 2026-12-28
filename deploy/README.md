@@ -18,7 +18,7 @@
 - Protocols offered: OCPP 1.6 and 2.0.1.
 
 ## Before production
-- Set `EV_AUTH_MODE=jwt` with a real issuer. In `localDev` the API hands out admin tokens to anyone who reaches it.
+- Set `EV_TOKEN_SECRET` (`echo "ev_$(openssl rand -hex 32)"`; the `ev_` start keeps it a string) and the same value as `EV_CHARGING_TOKEN_SECRET` in the admin's `.env`. Without it, anyone who reaches the API could get an admin token. (`jwt` mode with an identity server remains possible later.)
 - Backups of `deploy/data/postgresql`.
 
 ## Never in Git
